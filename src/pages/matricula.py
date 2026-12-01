@@ -750,12 +750,25 @@ def update_charts(unidad_edu, periodo):
                     y = select_nivel_subject[per_mat],
                     marker_color = color,
                     name = per_mat,
-                    #text = select_nivel_subject[per_mat],
-                     
+                    text = ["" if (pd.isna(v) or v == 0) else f"{int(v)}" for v in select_nivel_subject[per_mat]],
+                    textposition = "outside",
+                    textfont=dict(
+                        size=14,                  # Tamaño de la fuente
+                        color="black",            # Color del texto
+                        #family="Arial",           # Tipo de letra (opcional)
+                            ),
+                    hovertemplate=[
+                                            "" if v == 0 else "%{y}"
+                                            for v in select_nivel_subject[per_mat]
+                            ],
                     ),
 
                     secondary_y=False,
                 )
+            trace01.update_traces(
+                  #hovertemplate =  "%{y}",
+                  
+            )
 
         trace01.add_trace(
                     go.Scatter(
@@ -770,14 +783,29 @@ def update_charts(unidad_edu, periodo):
                                             line=dict(width = 2,
                                             color = "#BB0000")),
 
-                        hovertemplate="%{y:.2f}%<extra></extra>"
+                        #hovertemplate="%{y:.2f}%<extra></extra>"
                          
                         ),
                         secondary_y=True,
                         )
+
+
+        max_y = max(
+            max(trace.y)
+            for trace in trace01.data
+            if trace.y is not None and trace.yaxis in (None, "y")
+            )
+
+        max_y2 = max(
+                    max(trace.y)
+                    for trace in trace01.data
+                    if trace.y is not None and trace.yaxis == "y2"
+                    )
         
+        trace01.update_yaxes(range=[0, max_y * 1.2], secondary_y=False)
         trace01.update_yaxes(
-                    showgrid=False,       # Quita las líneas de cuadrícula horizontales
+                    showgrid=False,      # Quita las líneas de cuadrícula horizontales
+                    range = [-130, max_y2 * 1.2],
                     secondary_y=True      # Aplica el cambio exclusivamente al eje secundario
                         )
         
