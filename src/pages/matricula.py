@@ -538,7 +538,7 @@ def update_charts(unidad_edu, periodo):
         #all_level_df = pd.concat([level_2026, level_2027], ignore_index=True)
         all_level_df = pd.concat([level_2026_date_new, level_2027_new], ignore_index=True)
 
-        print(all_level_df)
+        #print(all_level_df)
 
         
         
@@ -764,6 +764,7 @@ def update_charts(unidad_edu, periodo):
                         name="% Variación",
                        
                         mode="lines+markers",
+                        connectgaps=True,
                         line=dict(color="#5F5F5F", width=3),
                         marker=dict(color = "#ffffff", size = 12, 
                                             line=dict(width = 2,
