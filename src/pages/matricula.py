@@ -7,6 +7,7 @@ from plotly.subplots import make_subplots
 import os
 import datetime
 from datetime import timedelta
+import numpy as np
 import dash_bootstrap_components as dbc
 # Importamos la función de actualización desde el archivo secundario llamado 
 # generador_mapa.py, que se encuentra en la carpeta modulos dentro de pages.
@@ -847,6 +848,10 @@ def update_charts(unidad_edu, periodo):
                             marker_color = colores_barras,
                             name = alfa,
                             text = select_nivel_subject[alfa],
+                            customdata=np.stack(
+                                (select_nivel_subject["SAE_2026"], select_nivel_subject["% Meta"]),
+                                axis=-1,
+                                ),
                             
                             ),
         
@@ -866,10 +871,16 @@ def update_charts(unidad_edu, periodo):
 
     if graph_comparar  == 'no_active':
 
+        if periodo == 2027:
+            label_per = "2027"
+        else:
+            label_per = "2026"
+
         trace01.update_traces(hovertemplate=
-                            '<b>SAE 2026: </b>%{customdata[0]}</b><br>'+
-                            '<b>Mat 2026: </b>%{y:f}<br>'+
-                            '<b>% Meta  : </b>%{customdata[1]:.1f} %</b><br>',
+                            f'<b>SAE {label_per}: </b>%{{customdata[0]}}</b><br>'+
+                            f'<b>Mat {label_per}: </b>%{{y:f}}<br>'+
+                            '<b>% Meta  : </b>%{customdata[1]:.1f} %</b><br>'+
+                             "<extra></extra>",
                             textfont_size=16, textangle=0, textposition="outside", cliponaxis=False,
                             textfont=dict(weight="bold"),
                             width = width_bar,
