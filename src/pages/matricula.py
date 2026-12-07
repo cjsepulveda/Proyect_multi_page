@@ -477,7 +477,7 @@ def layout():
         Output('grafico_origen', 'children'),
         Output('mapa_comunas', 'children'),
         Output('tabla_cursos', 'children'),
-        Output('grafico_colegios','children'),
+        #Output('grafico_colegios','children'),
         Output('tabla_matricula','children'),
         [Input('unidades_educativas', 'value'),
          Input ('periodo_mat', 'value'),
@@ -1053,30 +1053,30 @@ def update_charts(unidad_edu, periodo):
 
     # Div con gráfico de matricula por unidad educativa o nivel, con tarjetas de genero.
 
-    new_trace01 = [dcc.Graph(figure=trace01, config={"displayModeBar": False}, className="graph_bar"),
+    new_trace01 = [dcc.Graph(figure=trace01, config={"displayModeBar": False}, className="graph_bar")]
                    
-                   html.Div(children=[
-                            html.Div("Matrícula por género", style={'textAlign': 'left', 'color': 'gray', 'fontSize': '14px'}),
+                #    html.Div(children=[
+                #             html.Div("Matrícula por género", style={'textAlign': 'left', 'color': 'gray', 'fontSize': '14px'}),
 
-                            html.Div(children=[
-                                     html.Div(
-                                         html.I(className="fa-solid fa-child"), className="bloque-azul"),
-                                     html.Div(f"{masculino_count}", className="bloque-gris"),
+                #             html.Div(children=[
+                #                      html.Div(
+                #                          html.I(className="fa-solid fa-child"), className="bloque-azul"),
+                #                      html.Div(f"{masculino_count}", className="bloque-gris"),
                                      
-                            ],
-                                className="contenedor-icono-texto"),
+                #             ],
+                #                 className="contenedor-icono-texto"),
                              
-                             html.Div(children=[
-                                     html.Div(
-                                         html.I(className="fa-solid fa-child-dress"), className="bloque-azul"),
-                                     html.Div(f"{femenino_count}", className="bloque-gris"),
+                #              html.Div(children=[
+                #                      html.Div(
+                #                          html.I(className="fa-solid fa-child-dress"), className="bloque-azul"),
+                #                      html.Div(f"{femenino_count}", className="bloque-gris"),
                                      
-                            ],
-                                className="contenedor-icono-texto"),
+                #             ],
+                #                 className="contenedor-icono-texto"),
                             
-                            ],
+                #             ],
                        
-                       className="card_contenedor")]
+                #        className="card_contenedor")]
     
     # Div con gráfico de matricula por fecha filtrado según unidad educativa.
 
@@ -1169,7 +1169,7 @@ def update_charts(unidad_edu, periodo):
        
     
 
-    return new_trace01, newtrace02, newtrace03, newtrace05, tabla_cantidad_cursos, newtrace04, tabla_proyecciones
+    return new_trace01, newtrace02, newtrace03, newtrace05, tabla_cantidad_cursos, tabla_proyecciones #newtrace04, tabla_proyecciones
 
 # cargar en servidor
 # if __name__ == '__main__':
