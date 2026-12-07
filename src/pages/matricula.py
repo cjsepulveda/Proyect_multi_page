@@ -838,7 +838,8 @@ def update_charts(unidad_edu, periodo):
    
                         )
         
-    else: 
+    else:
+        print(select_nivel_subject) 
         trace01.add_trace(
                         go.Bar(
                             x = select_nivel_subject[graph_x_axes],
@@ -846,7 +847,7 @@ def update_charts(unidad_edu, periodo):
                             marker_color = colores_barras,
                             name = alfa,
                             text = select_nivel_subject[alfa],
-                             
+                            
                             ),
         
                             secondary_y=False,
