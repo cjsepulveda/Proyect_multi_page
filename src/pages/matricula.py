@@ -168,7 +168,7 @@ def get_gender_counts(df_genero, unidad_edu=None):
 
 def comparar_data_fecha(df_2026_time, unidad_edu=None):
 
-    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-10")]
+    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-09")]
   
     
     if unidad_edu and unidad_edu != 'Corporacion':
@@ -1054,6 +1054,7 @@ def update_charts(unidad_edu, periodo):
     # Div con gráfico de matricula por unidad educativa o nivel, con tarjetas de genero.
 
     new_trace01 = [dcc.Graph(figure=trace01, config={"displayModeBar": False}, className="graph_bar"),
+                   
                    html.Div(children=[
                             html.Div("Matrícula por género", style={'textAlign': 'left', 'color': 'gray', 'fontSize': '14px'}),
 
