@@ -367,12 +367,17 @@ fecha_actualizada_menos_tres = fecha_menos_3h.strftime('%Y-%m-%d %H:%M:%S')
 
 periodo_option = {
                     'MATRICULA 2027': 2027,
-                    'MATRICULA 2026': 2026,
-                    'COMPARACIÓN 2026-2027': 'COMPARAR'
+                    'MATRICULA 2026': 2026
+                    
                  }
 
+# 'COMPARACIÓN 2026-2027': 'COMPARAR'
+# Valores que quieres bloquear temporalmente
+bloqueados = [2027] 
+
 # Lista de diccionarios para 'periodo_option' usando una lista por comprensión
-periodo_option_dropdown = [{'label': k, 'value': v} for k, v in periodo_option.items()]
+periodo_option_dropdown = [{'label': k, 'value': v, 'disabled': v in bloqueados} 
+                           for k, v in periodo_option.items()]
 
 # Diccionario de Unidades Educativas
 ue_options = {
@@ -428,7 +433,7 @@ def layout():
                 dcc.Dropdown(
                     id='periodo_mat', 
                     options=periodo_option_dropdown,
-                    value=2027,
+                    value=2026,
                     clearable=False,
                     className='dropdown'
                 ),
@@ -454,7 +459,7 @@ def layout():
         html.Div(id='grafico_origen' , className="grafico-origen-contenedor"),
    
         # Contenedor del mapa (se inicializa vacío, el callback lo dibuja)
-        html.Div(id='mapa_comunas', className="contenedor-mapa-comunas-tabla"),
+        #html.Div(id='mapa_comunas', className="contenedor-mapa-comunas-tabla"),
 
         # Contenedor del gráfico de barras horizontales con los colegios de origen 
         # de los estudiantes matriculados,
@@ -476,7 +481,7 @@ def layout():
         Output('grafico_matricula', 'children'),
         Output('grafico_evolucion', 'children'),
         Output('grafico_origen', 'children'),
-        Output('mapa_comunas', 'children'),
+        #Output('mapa_comunas', 'children'),
         Output('tabla_cursos', 'children'),
         #Output('grafico_colegios','children'),
         Output('tabla_matricula','children'),
@@ -1181,7 +1186,7 @@ def update_charts(unidad_edu, periodo):
        
     
 
-    return new_trace01, newtrace02, newtrace03, newtrace05, tabla_cantidad_cursos, tabla_proyecciones #newtrace04, tabla_proyecciones
+    return new_trace01, newtrace02, newtrace03, tabla_cantidad_cursos, tabla_proyecciones #newtrace04, tabla_proyecciones, newtrace05, 
 
 # cargar en servidor
 # if __name__ == '__main__':
