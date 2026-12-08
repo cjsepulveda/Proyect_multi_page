@@ -14,7 +14,7 @@ import dash_bootstrap_components as dbc
 
 # To use Font Awesome Icons
 FA621 = "https://use.fontawesome.com/releases/v6.2.1/css/all.css"
-APP_TITLE = "MATRICULA Corporación MA"
+APP_TITLE = "Matrícula Corporación M.A."
 image_path = 'assets/Original-Apaisado.png'
 
 app = dash.Dash(
@@ -23,7 +23,7 @@ app = dash.Dash(
     external_stylesheets=[
         dbc.themes.BOOTSTRAP,  # Dash Themes CSS
         FA621,  # Font Awesome Icons CSS
-    ],
+    ],  
     title=APP_TITLE,
     use_pages=True,  
 )

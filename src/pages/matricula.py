@@ -3,9 +3,11 @@ from dash import dcc, html, Input, Output, callback, register_page
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import os
 import datetime
 from datetime import timedelta
+import numpy as np
 import dash_bootstrap_components as dbc
 # Importamos la función de actualización desde el archivo secundario llamado 
 # generador_mapa.py, que se encuentra en la carpeta modulos dentro de pages.
@@ -24,43 +26,77 @@ DATA_PATH = PATH.joinpath("data").resolve()
 
 # Caching de datos para evitar leer el Excel en cada importación del módulo.
 # La lectura se hará solo la primera vez que se necesiten los datos.
+
 _df01 = _df02 = _df03 = _df04 = _df05 = _df06 = _df07= None
 _tabla_proyeccion = None
 
+DATA_STORE_CACHE = {}
 
-def load_data():
-    """Carga los datos de Excel solo una vez por proceso."""
-    global _df01, _df02, _df03, _df04, _df05, _df06, _df07, _df08
-    # Si ya se cargaron los datos, no hacemos nada.
-    if _df01 is not None:
-        return
+def load_data_year():
+    
+    global DATA_STORE_CACHE
+    data_year = [2026,2027]
 
-    workbook = DATA_PATH.joinpath('mat_2026.xlsx')
-    _df01 = pd.read_excel(workbook, sheet_name='mat_2026')
-    _df02 = pd.read_excel(workbook, sheet_name='proyeccion_2026')
-    _df03 = pd.read_excel(workbook, sheet_name='genero')
-    _df04 = pd.read_excel(workbook, sheet_name='mat_time')
-    _df05 = pd.read_excel(workbook, sheet_name='origen_estudiantes')
-    _df06 = pd.read_excel(workbook, sheet_name='origen_colegios')
-    _df07 = pd.read_excel(workbook, sheet_name='com_est')
-    _df08 = pd.read_excel(workbook, sheet_name='cantidad_cursos')
+    for year in data_year:
+        workbook = DATA_PATH.joinpath(f'mat_{year}.xlsx')
 
-    # Convertir la columna de fechas solo una vez, al leer los datos.
-    _df04['MATRICULA'] = pd.to_datetime(_df04['MATRICULA'], errors='coerce')
+        if not workbook.exists():
+            continue
+
+        DATA_STORE_CACHE[year] = {
+
+            'df01': pd.read_excel(workbook, sheet_name='mat_2026'),
+            'df02': pd.read_excel(workbook, sheet_name='proyeccion_2026'),
+            'df03': pd.read_excel(workbook, sheet_name='genero'),
+            
+            'df05': pd.read_excel(workbook, sheet_name='origen_estudiantes'),
+            'df06': pd.read_excel(workbook, sheet_name='origen_colegios'),
+            'df07': pd.read_excel(workbook, sheet_name='com_est'),
+            'df08': pd.read_excel(workbook, sheet_name='cantidad_cursos')
+          }
+
+        df09 = pd.read_excel(workbook, sheet_name='mat_time_nivel')
+        df09['FECHA']= pd.to_datetime(df09['FECHA'], errors='coerce')
+        DATA_STORE_CACHE[year]['df09'] = df09
+
+        df04 = pd.read_excel(workbook, sheet_name='mat_time')
+        df04['MATRICULA'] = pd.to_datetime(df04['MATRICULA'], errors='coerce')
+        DATA_STORE_CACHE[year]['df04'] = df04
+
+load_data_year()
 
 
-def get_tabla_proyeccion():
-    """Devuelve la tabla de proyección, construida solo una vez."""
-    global _tabla_proyeccion
-    load_data()
-    if _tabla_proyeccion is not None:
-        return _tabla_proyeccion
+def get_tabla_proyeccion(periodo_tabla):
+
+    if not periodo_tabla or periodo_tabla not in DATA_STORE_CACHE:
+            periodo_tabla = 2026
+    
+    data_user = DATA_STORE_CACHE[periodo_tabla]
+         
+    _df02 = data_user['df02']
+
+    if periodo_tabla == 2027:
+        name_table = "2027"
+        name_table_before = "2026"
+
+    elif periodo_tabla == 2026:
+        name_table = "2026"
+        name_table_before = "2025"
+
+    else:
+        name_table = "2026"
+        name_table_before = "2025"
 
     # Formatear el DataFrame de proyección y construir la tabla Dash una sola vez.
     df02_redondeado = _df02.round({'% CRECIMIENTO': 3, '% ALCANZADO PROYECCIÓN': 3})
     df02_redondeado['% CRECIMIENTO'] = df02_redondeado['% CRECIMIENTO'].map('{:.2%}'.format)
     df02_redondeado['% ALCANZADO PROYECCIÓN'] = df02_redondeado['% ALCANZADO PROYECCIÓN'].map('{:.2%}'.format)
-    df02_nuevo = df02_redondeado.rename(columns={'% CRECIMIENTO': 'VARIACION PORCENTUAL SAE 2026 Y MATRÍCULA 2025'})
+    df02_nuevo = df02_redondeado.rename(columns={'% CRECIMIENTO': f'VARIACION PORCENTUAL SAE {name_table} Y MATRÍCULA {name_table_before}',
+                                                 'MATRÍCULA 2025': f'MATRÍCULA {name_table_before}',
+                                                 'MATRÍCULA PROYECTADA 2026': f'MATRÍCULA PROYECTADA {name_table}',
+                                                 'ESTUDIANTES ESPERADOS SAE 2026': f'ESTUDIANTES ESPERADOS SAE {name_table}',
+                                                                                     
+                                                 })
 
     _tabla_proyeccion = dbc.Table.from_dataframe(df02_nuevo,
                                                striped=True,
@@ -131,6 +167,33 @@ def get_gender_counts(df_genero, unidad_edu=None):
     df_dict = df_grouped.set_index('Sexo')['RECUENTO'].to_dict()
     return df_dict.get('F', 0), df_dict.get('M', 0)
 
+def comparar_data_fecha(df_2026_time, unidad_edu=None):
+
+    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-09")]
+  
+    
+    if unidad_edu and unidad_edu != 'Corporacion':
+        df_filter_time_query = df_filter_time.query("UNI_EDU == @unidad_edu")
+        df_filter_drop = df_filter_time_query.drop(columns=['UNI_EDU', 'FECHA'], errors='ignore')
+        df_filter_group = df_filter_drop.groupby('NIVEL')['MATRICULA'].sum().reset_index()
+        total_label = 'GENERAL'
+        label_col = 'NIVEL'
+
+    else:
+        df_filter_drop = df_filter_time.drop(columns=['NIVEL', 'FECHA'], errors='ignore')
+        df_filter_group = df_filter_drop.groupby('UNI_EDU')['MATRICULA'].sum().reset_index()
+        total_label = 'GENERAL'
+        label_col = 'UNI_EDU'
+       
+    total_matricula = df_filter_group['MATRICULA'].sum()
+    fila_total = {label_col: total_label, 'MATRICULA': total_matricula}
+    df_total = pd.DataFrame([fila_total])
+    df_filter_group = pd.concat([df_filter_group, df_total], ignore_index=True)
+    
+
+
+    return df_filter_group
+
 
 def build_summary_df(df_source, unidad_edu=None):
     """Construye el DataFrame de resumen con fila GENERAL y calcula % Meta."""
@@ -143,6 +206,7 @@ def build_summary_df(df_source, unidad_edu=None):
         etiqueta = 'Niveles'
         total_label = 'GENERAL'
         label_col = 'NIVEL'
+        
     else:
         df_filtered = df_source.groupby('UNI_EDU').sum().reset_index()
         df_clean = df_filtered.drop(columns=['NIVEL', '% META'], errors='ignore')
@@ -301,6 +365,19 @@ fecha_menos_3h = fecha_mod + timedelta(hours=-3)
 # Formatear como string legible (ej: '2025-12-11 10:30:00')
 fecha_actualizada_menos_tres = fecha_menos_3h.strftime('%Y-%m-%d %H:%M:%S')
 
+periodo_option = {
+                    'MATRICULA 2027': 2027,
+                    'MATRICULA 2026': 2026
+                    
+                 }
+
+# 'COMPARACIÓN 2026-2027': 'COMPARAR'
+# Valores que quieres bloquear temporalmente
+bloqueados = [2027] 
+
+# Lista de diccionarios para 'periodo_option' usando una lista por comprensión
+periodo_option_dropdown = [{'label': k, 'value': v, 'disabled': v in bloqueados} 
+                           for k, v in periodo_option.items()]
 
 # Diccionario de Unidades Educativas
 ue_options = {
@@ -348,6 +425,20 @@ def layout():
             ),
         ]),
 
+
+    # Lista despegable de PERIODO
+     html.Div(
+            children=[
+                html.Div(children='PERIODO', className='menu-title'),
+                dcc.Dropdown(
+                    id='periodo_mat', 
+                    options=periodo_option_dropdown,
+                    value=2026,
+                    clearable=False,
+                    className='dropdown'
+                ),
+            ]),
+    
     ],
     className="menu",
     ),
@@ -368,7 +459,7 @@ def layout():
         html.Div(id='grafico_origen' , className="grafico-origen-contenedor"),
    
         # Contenedor del mapa (se inicializa vacío, el callback lo dibuja)
-        html.Div(id='mapa_comunas', className="contenedor-mapa-comunas-tabla"),
+        #html.Div(id='mapa_comunas', className="contenedor-mapa-comunas-tabla"),
 
         # Contenedor del gráfico de barras horizontales con los colegios de origen 
         # de los estudiantes matriculados,
@@ -377,7 +468,7 @@ def layout():
 
         # Contenedor de la tabla de proyección, con el mismo filtro de unidad educativa,
         # para que se actualice junto al gráfico de matrícula por unidad educativa o nivel.
-        html.Div(get_tabla_proyeccion(), id='tabla_matricula' , className="wrapper"),
+        html.Div(id='tabla_matricula' , className="wrapper"),
        
        
        
@@ -390,18 +481,216 @@ def layout():
         Output('grafico_matricula', 'children'),
         Output('grafico_evolucion', 'children'),
         Output('grafico_origen', 'children'),
-        Output('mapa_comunas', 'children'),
+        #Output('mapa_comunas', 'children'),
         Output('tabla_cursos', 'children'),
-        Output('grafico_colegios','children'),
+        #Output('grafico_colegios','children'),
+        Output('tabla_matricula','children'),
         [Input('unidades_educativas', 'value'),
+         Input ('periodo_mat', 'value'),
          ]
         )
 
 # función para trazar grafico de matricula
-def update_charts(unidad_edu):
+def update_charts(unidad_edu, periodo):
+
     
-    # Asegura que los datos de Excel estén cargados antes de generar los gráficos.
-    load_data()
+    if periodo == "COMPARAR":
+        data_user = DATA_STORE_CACHE[2027]
+        label_matricula = "2026-2027"
+        
+        
+
+    else:
+        data_user = DATA_STORE_CACHE[periodo]
+        if periodo == 2027:
+            label_matricula = "2027"
+        else:
+            label_matricula = "2026"
+         
+
+
+    # Control por si el valor del periodo tiene un diccionario vacio
+    if not periodo or periodo not in DATA_STORE_CACHE:
+        graph_comparar ='active'
+        periodo = 2027
+        data_user_2026 = DATA_STORE_CACHE[2026]
+        data_user_2027 = DATA_STORE_CACHE[2027]
+        _df01_2026 = data_user_2026['df01']
+        _df01_2027 = data_user_2027['df01']
+        _df09_2027 = data_user_2027['df09']
+
+        level_2026, x_axes_2026, color_bar_2026, etiqueta = build_summary_df(_df01_2026, unidad_edu)
+        level_2027, x_axes_2027, color_bar_2027, etiqueta = build_summary_df(_df01_2027, unidad_edu)
+
+        
+        level_2026_date = comparar_data_fecha(_df09_2027, unidad_edu)
+        level_2026_date_new = level_2026_date.rename(columns={"MATRICULA": "MAT_2026"})
+     
+
+        level_2027_new = level_2027.drop(columns=['SAE_2026', '% Meta'], errors='ignore')
+
+        level_2026_date_new['PERIODO'] = '2026'
+        level_2026_date_new['PERIODO'] = level_2026_date_new['PERIODO'].astype(str)
+
+        level_2027_new['PERIODO'] = '2027'
+        level_2027_new['PERIODO'] = level_2027_new['PERIODO'].astype(str)
+
+        level_2026['PERIODO'] = "2026"
+        level_2026['PERIODO'] =level_2026['PERIODO'].astype(str)
+
+        level_2027['PERIODO'] = "2027"
+        level_2027['PERIODO'] =level_2027['PERIODO'].astype(str)
+
+        #all_level_df = pd.concat([level_2026, level_2027], ignore_index=True)
+        all_level_df = pd.concat([level_2026_date_new, level_2027_new], ignore_index=True)
+
+        #print(all_level_df)
+
+        
+        
+        if unidad_edu and unidad_edu != 'Corporacion':
+
+            
+            all_level_df_pivot = all_level_df.pivot( index ='NIVEL', columns ='PERIODO',
+                                                            values = 'MAT_2026')
+            all_level_df_pivot ['Variación %'] = (
+                        (all_level_df_pivot['2027']-all_level_df_pivot['2026'])/all_level_df_pivot['2026']*100
+                    )
+            all_level_df_pivot['text_hover'] = all_level_df_pivot ['Variación %'].map('{:+.2f}%'.format)
+
+            df_cleaned = all_level_df_pivot.reset_index().rename_axis(columns=None)
+
+            if unidad_edu in ['BÁSICA 1', 'BÁSICA 2', 'BÁSICA SF']:
+
+                # Etiqueta de la fila que quieres mover al principio (ejemplo: índice 2)
+                fila_a_mover_01 = 9
+                # Crear nueva lista de índices colocando la fila deseada primero
+                nuevo_orden_01 = [fila_a_mover_01] + [
+                    idx for idx in df_cleaned.index if idx != fila_a_mover_01
+                ]
+
+                # Reordenar el DataFrame
+                df_cleaned = df_cleaned.loc[nuevo_orden_01]
+
+                # Etiqueta de la fila que quieres mover al principio (ejemplo: índice 2)
+                fila_a_mover_02 = 10
+                # Crear nueva lista de índices colocando la fila deseada primero
+                nuevo_orden_02 = [fila_a_mover_02] + [
+                            idx for idx in df_cleaned.index if idx != fila_a_mover_02
+                                ]
+                # Reordenar el DataFrame
+                df_cleaned = df_cleaned.loc[nuevo_orden_02]
+                df_cleaned =df_cleaned.reset_index(drop=True)
+
+            
+            select_nivel_subject = df_cleaned
+            graph_x_axes = 'NIVEL'
+            alfa = ["2026", "2027"]
+            color_bar =  ["#FFB300","#439B00"]
+            width_bar = None
+            
+
+        else:
+            
+            all_level_df_pivot = all_level_df.pivot( index ='UNI_EDU', columns ='PERIODO',
+                                                            values = 'MAT_2026')
+            all_level_df_pivot ['Variación %'] = (
+                        (all_level_df_pivot['2027']-all_level_df_pivot['2026'])/all_level_df_pivot['2026']*100
+                    )
+            all_level_df_pivot['text_hover'] = all_level_df_pivot ['Variación %'].map('{:+.2f}%'.format)
+
+            df_cleaned = all_level_df_pivot.reset_index().rename_axis(columns=None)
+
+            
+
+            # Definir la posición de la fila a mover al final (ejemplo: posición 1)
+            target_idx = 3
+
+            # Crear una lista con el nuevo orden de índices
+            new_order = [i for i in range(len(df_cleaned)) if i != target_idx] + [target_idx]
+
+            # Reordenar el DataFrame
+            df_cleaned = df_cleaned.iloc[new_order]
+            df_cleaned =df_cleaned.reset_index(drop=True)
+            
+            
+            select_nivel_subject = df_cleaned
+            graph_x_axes = 'UNI_EDU'
+            alfa = ["2026", "2027"]
+            color_bar =  ["#FFB300","#439B00"]
+            width_bar = None
+        
+        
+        
+
+    else:
+        graph_comparar ='no_active'
+        _df01 = data_user['df01']
+        select_nivel_subject, graph_x_axes, _, etiqueta = build_summary_df(_df01, unidad_edu)
+        width_bar = 0.5
+        alfa = "MAT_2026"
+
+        if unidad_edu == 'Corporacion':
+
+            group_colors = {
+                                'BÁSICA 1':"#C11007",
+                                'BÁSICA 2':"#FFB300",
+                                'BÁSICA SF':"#439B00",
+                                'MEDIA LOS ANDES':"#7B3306",
+                                'MEDIA SAN FELIPE':"#F0B13B",
+                                'GENERAL': "#1447E6"
+                            }
+            colores_barras = [group_colors[cat] for cat in select_nivel_subject[graph_x_axes]]
+        
+        elif unidad_edu in ['BÁSICA 1', 'BÁSICA 2', 'BÁSICA SF']:
+
+            group_colors ={
+                                'PREKINDER':"#E7180B",
+                                'KINDER':"#FF692A",
+                                '1BÁSICO':"#FE9A37",
+                                '2BÁSICO':"#7CCF35",
+                                '3BÁSICO':"#37BC7D",
+                                '4BÁSICO':"#3BB8DB",
+                                '5BÁSICO':"#2B7FFF",
+                                '6BÁSICO':"#8E51FF",
+                                '7BÁSICO':"#E61876",
+                                '8BÁSICO':"#F6339A",
+                                'GENERAL': "#1447E6"
+                                
+                            }
+
+            colores_barras = [group_colors[cat] for cat in select_nivel_subject[graph_x_axes]]
+
+        else:
+
+            group_colors = {
+                                '1MEDIO':"#C11007",
+                                '2MEDIO':"#009900",
+                                '3MEDIO':"#FF8800",
+                                '4MEDIO':"#6E11B0",
+                                'GENERAL': "#1447E6"
+
+                            }
+        
+            colores_barras = [group_colors[cat] for cat in select_nivel_subject[graph_x_axes]]    
+    
+    # Cargar datos del diccionario según el periodo elegido en la variable data_user
+    
+    # definir cada data frame que será utilizado en la construcción de los gráficos
+    
+    # _df02 = data_user['df02'] no es utilizado
+    _df03 = data_user['df03']
+    _df04 = data_user['df04']
+    _df05 = data_user['df05']
+    _df06 = data_user['df06']
+    _df07 = data_user['df07']
+    _df08 = data_user['df08']
+
+      
+    # Construir la tabla segun el periodo con la funcion get_tabla_proyeccion(periodo)
+    tabla_proyecciones = get_tabla_proyeccion(periodo)
+        
+
     if unidad_edu == 'Corporacion':
         origen_df = _df05
     else:
@@ -421,7 +710,7 @@ def update_charts(unidad_edu):
    
     # Funcion para dataframe de matrícula por unidad educativa o nivel, con fila adicional GENERAL
     # y calculo de % Meta alcanzada.
-    select_nivel_subject, graph_x_axes, color_bar, etiqueta = build_summary_df(_df01, unidad_edu)
+    # select_nivel_subject, graph_x_axes, color_bar, etiqueta = build_summary_df(_df01, unidad_edu)
 
     # Función para dataframe de evolución de matrícula por fecha, 
     # con acumulado de estudiantes matriculados,
@@ -445,7 +734,6 @@ def update_charts(unidad_edu):
     # funcion para obtener la cantidad de cursos por colegio, con filtro por unidad educativa
     df_cantidad_cursos = cantidad_cursos_colegio(_df08, unidad_edu)
 
-
     # Color específico para la barra del gráfico de matrícula por unidad educativa o nivel,
     # para que se destaque del resto de barras, y se mantenga el mismo color tanto 
     # para la barra de la unidad educativa o nivel seleccionado, 
@@ -455,58 +743,194 @@ def update_charts(unidad_edu):
     # Gráfico de matriculados por unidad educativa o nivel, con filtro por unidad educativa, 
     # con barra de colores diferenciada por unidad educativa o nivel, 
     # y con porcentaje de meta alcanzada en el tooltip.
-    trace01 = px.bar(select_nivel_subject, x=graph_x_axes, y='MAT_2026', 
-                     title=f'Matrícula 2026 - {label_graph}',
-                     width=1020, height=380,
-                     labels={graph_x_axes: '','MAT_2026':''},
-                     color=color_bar,
-                     color_discrete_map= {'GENERAL':color_03},
-                     color_discrete_sequence=px.colors.qualitative.G10,
-                     template="simple_white",
-                     custom_data=['SAE_2026','% Meta'],
-                     text_auto=True,
-                     
-            )
     
+    trace01 = make_subplots ( specs = [[{ "secondary_y" :  True }]])
+
+    if graph_comparar  == 'active':
+          
+        for per_mat, color in zip(alfa, color_bar):
+        
+            trace01.add_trace(
+                go.Bar(
+                    x = select_nivel_subject[graph_x_axes],
+                    y = select_nivel_subject[per_mat],
+                    marker_color = color,
+                    name = per_mat,
+                    text = ["" if (pd.isna(v) or v == 0) else f"{int(v)}" for v in select_nivel_subject[per_mat]],
+                    textposition = "outside",
+                    textfont=dict(
+                        size=14,                  # Tamaño de la fuente
+                        color="black",            # Color del texto
+                        #family="Arial",           # Tipo de letra (opcional)
+                            ),
+                    hovertemplate=[
+                                            "" if v == 0 else "%{y}"
+                                            for v in select_nivel_subject[per_mat]
+                            ],
+                    ),
+
+                    secondary_y=False,
+                )
+            trace01.update_traces(
+                  #hovertemplate =  "%{y}",
+                  
+            )
+
+        trace01.add_trace(
+                    go.Scatter(
+                        x = select_nivel_subject[graph_x_axes],
+                        y = select_nivel_subject['Variación %'],
+                        name="% Variación",
+                       
+                        mode="lines+markers",
+                        connectgaps=True,
+                        line=dict(color="#5F5F5F", width=3),
+                        marker=dict(color = "#ffffff", size = 12, 
+                                            line=dict(width = 2,
+                                            color = "#BB0000")),
+
+                        #hovertemplate="%{y:.2f}%<extra></extra>"
+                         
+                        ),
+                        secondary_y=True,
+                        )
+
+
+        max_y = max(
+            max(trace.y)
+            for trace in trace01.data
+            if trace.y is not None and trace.yaxis in (None, "y")
+            )
+
+        max_y2 = max(
+                    max(trace.y)
+                    for trace in trace01.data
+                    if trace.y is not None and trace.yaxis == "y2"
+                    )
+        
+        trace01.update_yaxes(range=[0, max_y * 1.2], secondary_y=False)
+        trace01.update_yaxes(
+                    showgrid=False,      # Quita las líneas de cuadrícula horizontales
+                    range = [-130, max_y2 * 1.2],
+                    secondary_y=True      # Aplica el cambio exclusivamente al eje secundario
+                        )
+        
+        trace01.update_layout(
+                        hoverlabel_font=dict(family='Roboto mono', weight='bold', size=15, color='black'),
+                        hovermode="x unified",
+                        font_family='Roboto mono',
+                        title=f'Matrícula {label_matricula} - {label_graph}',
+                        title_font_weight='bold',
+                        title_font_size=20,
+                        title_font_color = "black",
+                        title_xanchor='left',
+                        xaxis_type='category',
+                        showlegend=False,
+                        width=1020, height=380,
+                        plot_bgcolor='white',
+                        margin=dict(
+                                    r=10,   
+                                    l=50,    
+                                    t=80,   
+                                    b=40    
+                                ),
+                         yaxis2=dict(
+                                title="Porcentaje de Admisión",
+                                tickformat= ".2f",
+                                ticksuffix="%",
+                                overlaying="y",
+                                side="right"
+                                ),
+   
+                        )
+        
+    else:
+        print(select_nivel_subject) 
+        trace01.add_trace(
+                        go.Bar(
+                            x = select_nivel_subject[graph_x_axes],
+                            y = select_nivel_subject[alfa],
+                            marker_color = colores_barras,
+                            name = alfa,
+                            text = select_nivel_subject[alfa],
+                            customdata=np.stack(
+                                (select_nivel_subject["SAE_2026"], select_nivel_subject["% Meta"]),
+                                axis=-1,
+                                ),
+                            
+                            ),
+        
+                            secondary_y=False,
+                        )
+
+   
+        
     trace01.add_layout_image(                                 
                             source= "assets/logo_corp.png",
                             xref="paper", yref="paper",
-                            x=0.9, 
-                            y=1.15,
-                            sizex=0.2, sizey=0.2,
+                            x=0.85, 
+                            y=1.1,
+                            sizex=0.15, sizey=0.15,
                             xanchor="left", yanchor="bottom",                                
                             )
 
-    trace01.update_traces(hovertemplate=
-                          '<b>SAE 2026: </b>%{customdata[0]}</b><br>'+
-                          '<b>Mat 2026: </b>%{y:f}<br>'+
-                          '<b>% Meta  : </b>%{customdata[1]:.1f} %</b><br>',
-                          textfont_size=16, textangle=0, textposition="outside", cliponaxis=False,
-                          textfont=dict(weight="bold"),
-                          width=0.5,
-                          )
+    if graph_comparar  == 'no_active':
 
-    
+        if periodo == 2027:
+            label_per = "2027"
+        else:
+            label_per = "2026"
+
+        trace01.update_traces(hovertemplate=
+                            f'<b>SAE {label_per}: </b>%{{customdata[0]}}</b><br>'+
+                            f'<b>Mat {label_per}: </b>%{{y:f}}<br>'+
+                            '<b>% Meta  : </b>%{customdata[1]:.1f} %</b><br>'+
+                             "<extra></extra>",
+                            textfont_size=16, textangle=0, textposition="outside", cliponaxis=False,
+                            textfont=dict(weight="bold"),
+                            width = width_bar,
+                            )
+
+        trace01.update_layout(
+                            hoverlabel_font=dict(family='Roboto mono', weight='bold', size=15, color='white'),
+                            font_family='Roboto mono',
+                            title=f'Matrícula {label_matricula} - {label_graph}',
+                            title_font_weight='bold',
+                            title_font_size=20,
+                            title_font_color = "black",
+                            title_xanchor='left',
+                            xaxis_type='category',
+                            showlegend=False,
+                            width=1020, height=380,
+                            plot_bgcolor='white',
+                            margin=dict(
+                                            r=10,   
+                                            l=50,    
+                                            t=80,   
+                                            b=40    
+                                        )   
+                            )
+
     trace01.update_yaxes(tickfont_weight='normal', showgrid=True, tickfont_size=15,showline=False, ticks="",
-                         tickfont=dict(color='gray'))
-    
+                             tickfont=dict(color='gray'),
+                             gridcolor='LightGray',
+                             secondary_y=False,)
+        
     trace01.update_xaxes(tickfont_weight='bold', tickfont_size=12, showline=False, ticks="")
 
-    trace01.update_layout(
-                         hoverlabel_font=dict(family='Roboto mono', weight='bold', size=15, color='white'),
-                         font_family='Roboto mono',
-                         title_font_weight='bold',
-                         title_font_size=20,
-                         title_xanchor='left',
-                         xaxis_type='category',
-                         showlegend=False,
-                         
-                         )
-    
+    if periodo == 2027:
+        label_mat_time = "2027"
+
+    elif periodo == 2026:
+        label_mat_time = "2026"
+
+    else:
+        label_mat_time = "2027"
+
     # Gráfico de evolución matricula por fecha, filtrado por unidad educativa, 
     # con acumulado de estudiantes matriculados en el eje y, y fecha de matrícula en el eje x.
     trace02 = px.line(df_time_agrupado, x='MATRICULA', y='accumulated', 
-                      title=f'Matrícula 2026 - {label_graph}',
+                      title=f'Matrícula {label_mat_time} - {label_graph}',
                       width=1280, height=500,
                       template="simple_white",
                       )
@@ -547,7 +971,7 @@ def update_charts(unidad_edu):
     # Gráfico de torta con el origen de los estudiantes matriculados: Interno, Nuevo SAE y Anotate Lista,
     # con filtro por unidad educativa.
     trace03=px.pie(values=valores_origen, names=categorias_origen, 
-                         title=f'Origen Matrícula 2026 - {label_graph}',
+                         title=f'Origen Matrícula {label_mat_time} - {label_graph}',
                          labels={'names':'Origen','values':'Cantidad'},
                          width=650, height=490,
                          hole=0.4, 
@@ -579,7 +1003,7 @@ def update_charts(unidad_edu):
         
         trace04 = go.Figure()
         trace04.update_layout(
-                title='Origen Estudiantes, Matrícula 2026 (colegios que aportan 10 o más estudiantes)',
+                title=f'Origen Estudiantes, Matrícula {label_mat_time} (colegios que aportan 10 o más estudiantes)',
                 title_font=dict(size=20, color="black", family="Roboto mono"),
                 title_font_weight='bold',
                 title_xanchor='left',
@@ -605,7 +1029,7 @@ def update_charts(unidad_edu):
         trace04 = px.bar(df_filtered_institution, x='ESTUDIANTES', y='PROCEDENCIA',
                      facet_col="UE", 
                      orientation='h', 
-                     title='Origen Estudiantes, Matrícula 2026 (colegios que aportan 10 o más estudiantes)',
+                     title=f'Origen Estudiantes, Matrícula {label_mat_time} (colegios que aportan 10 o más estudiantes)',
                      width=1280, height=550,
                      labels={'UE': 'Unidad Académica'},
                      color='UE',
@@ -646,29 +1070,30 @@ def update_charts(unidad_edu):
 
     # Div con gráfico de matricula por unidad educativa o nivel, con tarjetas de genero.
 
-    new_trace01 = [dcc.Graph(figure=trace01, config={"displayModeBar": False}, className="graph_bar"),
-                   html.Div(children=[
-                            html.Div("Matrícula por género", style={'textAlign': 'left', 'color': 'gray', 'fontSize': '14px'}),
+    new_trace01 = [dcc.Graph(figure=trace01, config={"displayModeBar": False}, className="graph_bar")]
+                   
+                #    html.Div(children=[
+                #             html.Div("Matrícula por género", style={'textAlign': 'left', 'color': 'gray', 'fontSize': '14px'}),
 
-                            html.Div(children=[
-                                     html.Div(
-                                         html.I(className="fa-solid fa-child"), className="bloque-azul"),
-                                     html.Div(f"{masculino_count}", className="bloque-gris"),
+                #             html.Div(children=[
+                #                      html.Div(
+                #                          html.I(className="fa-solid fa-child"), className="bloque-azul"),
+                #                      html.Div(f"{masculino_count}", className="bloque-gris"),
                                      
-                            ],
-                                className="contenedor-icono-texto"),
+                #             ],
+                #                 className="contenedor-icono-texto"),
                              
-                             html.Div(children=[
-                                     html.Div(
-                                         html.I(className="fa-solid fa-child-dress"), className="bloque-azul"),
-                                     html.Div(f"{femenino_count}", className="bloque-gris"),
+                #              html.Div(children=[
+                #                      html.Div(
+                #                          html.I(className="fa-solid fa-child-dress"), className="bloque-azul"),
+                #                      html.Div(f"{femenino_count}", className="bloque-gris"),
                                      
-                            ],
-                                className="contenedor-icono-texto"),
+                #             ],
+                #                 className="contenedor-icono-texto"),
                             
-                            ],
+                #             ],
                        
-                       className="card_contenedor")]
+                #        className="card_contenedor")]
     
     # Div con gráfico de matricula por fecha filtrado según unidad educativa.
 
@@ -761,7 +1186,7 @@ def update_charts(unidad_edu):
        
     
 
-    return new_trace01, newtrace02, newtrace03, newtrace05, tabla_cantidad_cursos, newtrace04
+    return new_trace01, newtrace02, newtrace03, tabla_cantidad_cursos, tabla_proyecciones #newtrace04, tabla_proyecciones, newtrace05, 
 
 # cargar en servidor
 # if __name__ == '__main__':
