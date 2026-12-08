@@ -845,7 +845,7 @@ def update_charts(unidad_edu, periodo):
                         )
         
     else:
-        print(select_nivel_subject) 
+        #print(select_nivel_subject) 
         trace01.add_trace(
                         go.Bar(
                             x = select_nivel_subject[graph_x_axes],
