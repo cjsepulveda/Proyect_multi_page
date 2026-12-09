@@ -367,11 +367,12 @@ fecha_actualizada_menos_tres = fecha_menos_3h.strftime('%Y-%m-%d %H:%M:%S')
 
 periodo_option = {
                     'MATRICULA 2027': 2027,
-                    'MATRICULA 2026': 2026
+                    'MATRICULA 2026': 2026,
+                    'COMPARACIÓN 2026-2027': 'COMPARAR'
                     
                  }
 
-# 'COMPARACIÓN 2026-2027': 'COMPARAR'
+# 
 # Valores que quieres bloquear temporalmente
 bloqueados = [] 
 
