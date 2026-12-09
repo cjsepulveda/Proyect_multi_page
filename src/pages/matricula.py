@@ -373,7 +373,7 @@ periodo_option = {
 
 # 'COMPARACIÓN 2026-2027': 'COMPARAR'
 # Valores que quieres bloquear temporalmente
-bloqueados = [2027] 
+bloqueados = [] 
 
 # Lista de diccionarios para 'periodo_option' usando una lista por comprensión
 periodo_option_dropdown = [{'label': k, 'value': v, 'disabled': v in bloqueados} 
@@ -433,7 +433,7 @@ def layout():
                 dcc.Dropdown(
                     id='periodo_mat', 
                     options=periodo_option_dropdown,
-                    value=2026,
+                    value=2027,
                     clearable=False,
                     className='dropdown'
                 ),
