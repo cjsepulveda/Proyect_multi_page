@@ -7,6 +7,7 @@ from plotly.subplots import make_subplots
 import os
 import datetime
 from datetime import timedelta
+
 import numpy as np
 import dash_bootstrap_components as dbc
 # Importamos la función de actualización desde el archivo secundario llamado 
@@ -169,7 +170,7 @@ def get_gender_counts(df_genero, unidad_edu=None):
 
 def comparar_data_fecha(df_2026_time, unidad_edu=None):
 
-    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-09")]
+    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-10")]
   
     
     if unidad_edu and unidad_edu != 'Corporacion':
@@ -815,12 +816,13 @@ def update_charts(unidad_edu, periodo):
                     range = [-130, max_y2 * 1.2],
                     secondary_y=True      # Aplica el cambio exclusivamente al eje secundario
                         )
-        
+        fecha_pas = " 10/12/2025"
+        fecha_actual = datetime.datetime.now().strftime("%d/%m/%Y")
         trace01.update_layout(
                         hoverlabel_font=dict(family='Roboto mono', weight='bold', size=15, color='black'),
                         hovermode="x unified",
                         font_family='Roboto mono',
-                        title=f'Matrícula {label_matricula} - {label_graph}',
+                        title=f'Matrícula {label_matricula} - {label_graph} - {fecha_actual} - {fecha_pas}',
                         title_font_weight='bold',
                         title_font_size=20,
                         title_font_color = "black",
