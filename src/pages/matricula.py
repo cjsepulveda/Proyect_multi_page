@@ -94,8 +94,8 @@ def get_tabla_proyeccion(periodo_tabla):
     df02_redondeado['% ALCANZADO PROYECCIÓN'] = df02_redondeado['% ALCANZADO PROYECCIÓN'].map('{:.2%}'.format)
     df02_nuevo = df02_redondeado.rename(columns={'% CRECIMIENTO': f'VARIACION PORCENTUAL SAE {name_table} Y MATRÍCULA {name_table_before}',
                                                  'MATRÍCULA 2025': f'MATRÍCULA {name_table_before}',
-                                                 'MATRÍCULA PROYECTADA 2026': f'MATRÍCULA PROYECTADA {name_table}',
-                                                 'ESTUDIANTES ESPERADOS SAE 2026': f'ESTUDIANTES ESPERADOS SAE {name_table}',
+                                                 'MATRÍCULA PROYECTADA 2026': f'MATRÍCULA PROYECTADA (SAE + ANOTATE) {name_table}',
+                                                 'ESTUDIANTES ESPERADOS SAE 2026': f'ESTUDIANTES ESPERADOS SOLO SAE {name_table}',
                                                                                      
                                                  })
 
