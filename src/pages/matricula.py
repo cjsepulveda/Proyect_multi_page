@@ -170,7 +170,7 @@ def get_gender_counts(df_genero, unidad_edu=None):
 
 def comparar_data_fecha(df_2026_time, unidad_edu=None):
 
-    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-10")]
+    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-11")]
   
     
     if unidad_edu and unidad_edu != 'Corporacion':
