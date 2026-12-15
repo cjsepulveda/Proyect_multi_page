@@ -170,7 +170,7 @@ def get_gender_counts(df_genero, unidad_edu=None):
 
 def comparar_data_fecha(df_2026_time, unidad_edu=None):
 
-    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-14")]
+    df_filter_time = df_2026_time[df_2026_time["FECHA"].between("2025-12-09", "2025-12-15")]
   
     
     if unidad_edu and unidad_edu != 'Corporacion':
@@ -816,7 +816,7 @@ def update_charts(unidad_edu, periodo):
                     range = [-130, max_y2 * 1.2],
                     secondary_y=True      # Aplica el cambio exclusivamente al eje secundario
                         )
-        fecha_pas = " 14/12/2025"
+        fecha_pas = " 15/12/2025"
         fecha_actual = datetime.datetime.now().strftime("%d/%m/%Y")
         trace01.update_layout(
                         hoverlabel_font=dict(family='Roboto mono', weight='bold', size=15, color='black'),
