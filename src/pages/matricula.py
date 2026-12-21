@@ -485,7 +485,7 @@ def layout():
         Output('grafico_origen', 'children'),
         #Output('mapa_comunas', 'children'),
         Output('tabla_cursos', 'children'),
-        #Output('grafico_colegios','children'),
+        Output('grafico_colegios','children'),
         Output('tabla_matricula','children'),
         [Input('unidades_educativas', 'value'),
          Input ('periodo_mat', 'value'),
@@ -1189,7 +1189,7 @@ def update_charts(unidad_edu, periodo):
        
     
 
-    return new_trace01, newtrace02, newtrace03, tabla_cantidad_cursos, tabla_proyecciones #newtrace04, tabla_proyecciones, newtrace05, 
+    return new_trace01, newtrace02, newtrace03, tabla_cantidad_cursos,  newtrace04, tabla_proyecciones #, tabla_proyecciones, newtrace05, 
 
 # cargar en servidor
 # if __name__ == '__main__':
