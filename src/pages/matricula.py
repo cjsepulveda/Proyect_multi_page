@@ -234,9 +234,9 @@ def get_origin_school(df_institution, unidad_edu=None):
     """Construye el DataFrame para el colegio de origen de los estudiantes."""
 
     if unidad_edu and unidad_edu != 'Corporacion':
-       df_filtered_institution= df_institution[(df_institution['ESTUDIANTES'] >= 10) & (df_institution['UE'] == unidad_edu)]
+       df_filtered_institution= df_institution[(df_institution['ESTUDIANTES'] >= 8) & (df_institution['UE'] == unidad_edu)]
     else:
-        df_filtered_institution = df_institution[df_institution['ESTUDIANTES'] >= 10]     
+        df_filtered_institution = df_institution[df_institution['ESTUDIANTES'] >= 8]     
         
     return df_filtered_institution
 
@@ -1032,7 +1032,7 @@ def update_charts(unidad_edu, periodo):
         trace04 = px.bar(df_filtered_institution, x='ESTUDIANTES', y='PROCEDENCIA',
                      facet_col="UE", 
                      orientation='h', 
-                     title=f'Origen Estudiantes, Matrícula {label_mat_time} (colegios que aportan 10 o más estudiantes)',
+                     title=f'Origen Estudiantes, Matrícula {label_mat_time} (colegios que aportan 8 o más estudiantes)',
                      width=1280, height=550,
                      labels={'UE': 'Unidad Académica'},
                      color='UE',
